@@ -59,7 +59,15 @@ npm install
 ```typescript
 import { ViemMulticallOptimizer, X402PaymentHandler } from "@grandiosephas/viem-multicall-optimizer";
 
-// 1. Configure the Agent
+/**
+ * 1. Configure the Agent.
+ *
+ * - `agentId`:         Stable identifier used in x402 receipts and execution digests.
+ * - `accountAddress`:  Kite Chain address that signs payment receipts.
+ * - `rpcEndpoint`:     Kite Testnet RPC URL used for multicall batches.
+ * - `settlementThreshold`: Minimum wei value that triggers on-chain settlement.
+ * - `timeoutMs`:       Per-batch RPC timeout; batches exceeding this are aborted.
+ */
 const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
@@ -68,11 +76,21 @@ const config = {
   timeoutMs: 5000,
 };
 
-// 2. Initialize the Engine
+/**
+ * 2. Initialize the Engine.
+ *
+ * `initialize()` prepares the underlying viem client and x402 payment handler.
+ * The private key is read from the environment and never logged.
+ */
 const engine = new ViemMulticallOptimizer(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
-// 3. Process an autonomous task
+/**
+ * 3. Process an autonomous task.
+ *
+ * `processOperation()` runs the requested action through the multicall pipeline
+ * and returns a result whose `payloadDigest` anchors the executed state.
+ */
 const result = engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
@@ -80,6 +98,12 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### Notes on the API
+
+* `initialize()` must be called once before `processOperation()`; subsequent calls are safe no-ops.
+* `payloadDigest` is a deterministic hash of the batch result and can be used to verify execution off-chain.
+* Keep `AGENT_PRIVATE_KEY` out of source control; load it from a secret manager in production.
 
 ---
 
