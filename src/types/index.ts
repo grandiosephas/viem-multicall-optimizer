@@ -39,3 +39,14 @@ export interface ExecutionRecord {
   payloadDigest: string;
   receipt?: X402Receipt;
 }
+
+/**
+ * Returns true when a payment requirement can no longer be settled.
+ * A requirement is considered expired at the exact boundary (`expiry <= now`).
+ */
+export function isPaymentRequirementExpired(
+  requirement: Pick<X402PaymentRequirement, "expiry">,
+  now: number = Date.now(),
+): boolean {
+  return requirement.expiry <= now;
+}
