@@ -21,8 +21,22 @@ export class ViemMulticallOptimizer {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (payload === null || typeof payload !== "object") {
+      throw new TypeError("processOperation requires a non-null payload object");
+    }
+
+    let payloadStr: string;
+    try {
+      payloadStr = JSON.stringify(payload);
+    } catch (err) {
+      throw new TypeError(`processOperation payload is not serializable: ${(err as Error).message}`);
+    }
+
+    if (typeof payloadStr !== "string") {
+      throw new TypeError("processOperation payload serialized to undefined");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
-    const payloadStr = JSON.stringify(payload);
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
