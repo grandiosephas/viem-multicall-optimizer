@@ -52,6 +52,10 @@ export class ViemMulticallOptimizer {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    if (typeof id !== "string" || id.length === 0) {
+      throw new TypeError("getRecord requires a non-empty string id");
+    }
+
     return this.records.get(id);
   }
 
