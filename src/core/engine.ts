@@ -58,6 +58,32 @@ export class ViemMulticallOptimizer {
    *   JSON, or serializes to `undefined`.
    */
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    const payloadStr = this.serializePayload(payload);
+
+    const id = `op_${crypto.randomBytes(8).toString("hex")}`;
+    const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
+
+    const record: ExecutionRecord = {
+      id,
+      status: receipt ? "VERIFIED" : "PENDING",
+      timestamp: Date.now(),
+      payloadDigest: digest,
+      receipt,
+    };
+
+    this.records.set(id, record);
+    return record;
+  }
+
+  /**
+   * Validates and JSON-serializes an operation payload.
+   *
+   * @param payload - Non-null, JSON-serializable object describing the operation.
+   * @returns The serialized payload string.
+   * @throws {TypeError} If `payload` is null/non-object, cannot be serialized to
+   *   JSON, or serializes to `undefined`.
+   */
+  private serializePayload(payload: Record<string, unknown>): string {
     if (payload === null || typeof payload !== "object") {
       throw new TypeError("processOperation requires a non-null payload object");
     }
@@ -73,19 +99,7 @@ export class ViemMulticallOptimizer {
       throw new TypeError("processOperation payload serialized to undefined");
     }
 
-    const id = `op_${crypto.randomBytes(8).toString("hex")}`;
-    const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
-
-    const record: ExecutionRecord = {
-      id,
-      status: receipt ? "VERIFIED" : "PENDING",
-      timestamp: Date.now(),
-      payloadDigest: digest,
-      receipt,
-    };
-
-    this.records.set(id, record);
-    return record;
+    return payloadStr;
   }
 
   /**
