@@ -1,6 +1,14 @@
 import crypto from "crypto";
 import { X402PaymentRequirement, X402Receipt } from "../types";
 
+const ERR_EMPTY_HEADER = "Invalid x402 challenge header: header value is empty";
+const ERR_MISSING_FIELDS = "Invalid x402 challenge header: missing required fields";
+
+interface ChallengeSegment {
+  key: string;
+  value: string;
+}
+
 export class X402PaymentHandler {
   private readonly privateKey: string;
   public readonly accountAddress: string;
@@ -11,11 +19,33 @@ export class X402PaymentHandler {
   }
 
   /**
+   * Parse a single `key=value` segment from an x402 challenge header.
+   */
+  private parseSegment(part: string): ChallengeSegment {
+    const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+    if (!key || val === undefined || val.length === 0) {
+      throw new Error(`Invalid x402 challenge header segment: "${part}"`);
+    }
+    return { key, value: val };
+  }
+
+  /**
+   * Parse a non-negative integer value, throwing a descriptive error on failure.
+   */
+  private parseInteger(value: string, label: string): number {
+    const parsed = parseInt(value, 10);
+    if (!Number.isFinite(parsed)) {
+      throw new Error(`Invalid x402 challenge ${label}: "${value}"`);
+    }
+    return parsed;
+  }
+
+  /**
    * Parse WWW-Authenticate header from HTTP 402 Payment Required response
    */
   public parseChallenge(headerValue: string): X402PaymentRequirement {
     if (typeof headerValue !== "string" || headerValue.trim().length === 0) {
-      throw new Error("Invalid x402 challenge header: header value is empty");
+      throw new Error(ERR_EMPTY_HEADER);
     }
 
     const parts = headerValue.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
@@ -26,30 +56,23 @@ export class X402PaymentHandler {
     };
 
     for (const part of parts) {
-      const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-      if (!key || val === undefined || val.length === 0) {
-        throw new Error(`Invalid x402 challenge header segment: "${part}"`);
-      }
-      if (key === "payee") result.payee = val;
+      const { key, value } = this.parseSegment(part);
+      if (key === "payee") result.payee = value;
       if (key === "amount") {
-        if (!/^\d+$/.test(val)) {
-          throw new Error(`Invalid x402 challenge amount: "${val}"`);
+        if (!/^\d+$/.test(value)) {
+          throw new Error(`Invalid x402 challenge amount: "${value}"`);
         }
-        result.amount = BigInt(val);
+        result.amount = BigInt(value);
       }
-      if (key === "token") result.tokenAddress = val;
-      if (key === "nonce") result.nonce = val;
+      if (key === "token") result.tokenAddress = value;
+      if (key === "nonce") result.nonce = value;
       if (key === "expiry") {
-        const parsedExpiry = parseInt(val, 10);
-        if (!Number.isFinite(parsedExpiry)) {
-          throw new Error(`Invalid x402 challenge expiry: "${val}"`);
-        }
-        result.expiry = parsedExpiry;
+        result.expiry = this.parseInteger(value, "expiry");
       }
     }
 
     if (!result.payee || result.amount === undefined || !result.nonce || result.expiry === undefined) {
-      throw new Error("Invalid x402 challenge header: missing required fields");
+      throw new Error(ERR_MISSING_FIELDS);
     }
 
     return result as X402PaymentRequirement;
