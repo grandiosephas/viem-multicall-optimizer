@@ -50,3 +50,14 @@ export function isPaymentRequirementExpired(
 ): boolean {
   return requirement.expiry <= now;
 }
+
+// Boundary assertion: expiry is inclusive on the expired side.
+if (typeof process !== "undefined" && process.env?.NODE_ENV === "test") {
+  const now = 1_700_000_000_000;
+  if (!isPaymentRequirementExpired({ expiry: now }, now)) {
+    throw new Error("isPaymentRequirementExpired: expiry === now must be expired");
+  }
+  if (isPaymentRequirementExpired({ expiry: now + 1 }, now)) {
+    throw new Error("isPaymentRequirementExpired: expiry > now must remain active");
+  }
+}
