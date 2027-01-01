@@ -60,4 +60,10 @@ if (typeof process !== "undefined" && process.env?.NODE_ENV === "test") {
   if (isPaymentRequirementExpired({ expiry: now + 1 }, now)) {
     throw new Error("isPaymentRequirementExpired: expiry > now must remain active");
   }
+  if (!isPaymentRequirementExpired({ expiry: now - 1 }, now)) {
+    throw new Error("isPaymentRequirementExpired: expiry < now must be expired");
+  }
+  if (isPaymentRequirementExpired({ expiry: now - 1 }, now - 1)) {
+    throw new Error("isPaymentRequirementExpired: expiry === now-1 must remain active at now-1");
+  }
 }
