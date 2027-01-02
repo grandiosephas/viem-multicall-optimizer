@@ -29,8 +29,18 @@ export class ViemMulticallOptimizer {
    *
    * @param config - Agent configuration, including the agent id and account address.
    * @param privateKey - Private key used to initialize the x402 payment handler.
+   * @throws {TypeError} If `config` is null/non-object or `privateKey` is not a
+   *   non-empty string.
    */
   constructor(config: AgentConfig, privateKey: string) {
+    if (config === null || typeof config !== "object") {
+      throw new TypeError("ViemMulticallOptimizer requires a non-null config object");
+    }
+
+    if (typeof privateKey !== "string" || privateKey.length === 0) {
+      throw new TypeError("ViemMulticallOptimizer requires a non-empty privateKey string");
+    }
+
     this.config = config;
     this.paymentHandler = new X402PaymentHandler(privateKey, config.accountAddress);
   }
